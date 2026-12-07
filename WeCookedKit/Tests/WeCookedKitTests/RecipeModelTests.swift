@@ -258,11 +258,13 @@ struct RecipeModelTests {
 
 	// MARK: Transitions
 
-	/// Runs `appear()` (which reads replies until cancelled), lets its loop
-	/// record the current reply, applies `change`, and waits for `done`.
+	/// Runs `appear()` (which reads replies until cancelled), waits until its
+	/// loop has recorded the current reply, applies `change`, and waits for
+	/// `done`. A fixed sleep here raced the loop under load: a `change` made
+	/// before the loop's first reply was never seen as a transition.
 	static func appear(_ model: RecipeModel, change: () -> Void = {}, until done: () -> Bool) async {
 		let task = Task { await model.appear() }
-		try? await Task.sleep(for: .milliseconds(50))
+		for _ in 0..<200 where model.seen == nil { try? await Task.sleep(for: .milliseconds(10)) }
 		change()
 		for _ in 0..<200 where !done() { try? await Task.sleep(for: .milliseconds(10)) }
 		task.cancel()

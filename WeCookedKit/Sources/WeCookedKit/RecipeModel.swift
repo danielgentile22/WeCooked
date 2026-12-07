@@ -137,7 +137,7 @@ public final class RecipeModel {
 	public private(set) var localBanner: RecipeDisplay.Banner?
 
 	@ObservationIgnored private let env: AppEnvironment
-	@ObservationIgnored private var seen: RecipeResponse?
+	@ObservationIgnored private(set) var seen: RecipeResponse?
 
 	public init(recipe: RecipeID, variation: VariationID?, env: AppEnvironment) {
 		self.recipeID = recipe
