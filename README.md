@@ -124,8 +124,9 @@ In `.env`, local development needs:
 
 The `LITESTREAM_*` values are only used in production.
 
-From `server/`, `npm test` runs the unit tests, `npm run check` typechecks, and `fly deploy`
-ships.
+`scripts/check.sh` runs every check (`--fast` for the quick tier, `--part server` for the
+server alone), and `make server-deploy` ships the server once the tree is a clean, pushed
+`main` that passes the server check.
 
 ## License
 

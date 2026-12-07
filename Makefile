@@ -6,7 +6,14 @@ SIM ?= platform=iOS Simulator,name=$(SIM_NAME)
 PROJECT = WeCooked.xcodeproj
 SCHEME = WeCooked
 
-.PHONY: page-probe ios-generate ios-build ios-test ios-ui-test ios-ui-test-unit5 ios-ui-test-unit6 ios-ui-test-unit7 ios-ui-test-unit8 ios-ui-test-unit9 ios-archive ios-export ios-upload kit-test server-test
+.PHONY: check check-fast server-deploy page-probe ios-generate ios-build ios-test ios-ui-test ios-ui-test-unit5 ios-ui-test-unit6 ios-ui-test-unit7 ios-ui-test-unit8 ios-ui-test-unit9 ios-archive ios-export ios-upload kit-test server-test
+
+# Every check goes through scripts/check.sh; these are shortcuts. PART=server limits it.
+check:
+	scripts/check.sh $(if $(PART),--part $(PART))
+
+check-fast:
+	scripts/check.sh --fast $(if $(PART),--part $(PART))
 
 ios-generate:
 	xcodegen generate
@@ -86,6 +93,11 @@ kit-test:
 
 server-test:
 	cd server && npm test
+
+# The only way to deploy: refuses a dirty tree, a HEAD that is not origin/main, or a failing
+# server check, then runs fly deploy labelled with the commit. See scripts/server-deploy.sh.
+server-deploy:
+	scripts/server-deploy.sh
 
 # The proof behind ADR-041: what a real WebKit at home gets from a recipe page.
 # Pass URLs; prints status, JSON-LD Recipe, og:description and text length.
