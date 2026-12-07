@@ -1,0 +1,5 @@
+#!/bin/sh
+# Runs the quick tier of the check before every push. Activate once per clone with
+#   git config core.hooksPath .githooks
+# Agents must not bypass it with --no-verify.
+exec "$(git rev-parse --show-toplevel)/scripts/check.sh" --fast

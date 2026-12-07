@@ -209,9 +209,10 @@ simulator with seeded data, then in the Phone column by the owner.
 grow the UI suite for a unit, add `UnitNTests.swift` next to `Unit3Tests`
 and reuse its `launch`, `snap` and `openRecipe` helpers.
 
-Also before the next commit that touches CI: add a macOS job that runs
-`swift test` in `WeCookedKit`. It needs a runner image with Xcode 27, which
-was not confirmed this session.
+CI runs `scripts/check.sh`: the server part on a hosted Linux runner
+(`ci.yml`) and the kit and app parts on the self-hosted Mac Studio runner
+(`ios.yml`, pushes to main and manual runs only, never pull requests,
+since the repo is public).
 
 ## TestFlight
 
@@ -226,7 +227,7 @@ Cook label on tinted and clear home screens. Test notes are set per build with
 `node scripts/testflight-notes.mjs <build> Config/TestFlightNotes.txt`,
 which waits for Apple's processing and writes the en-US "What to Test".
 
-Deploy the server (`fly deploy` in `server/`) before any app build that
+Deploy the server (`make server-deploy`) before any app build that
 depends on a contract change, and confirm the machine is on the new
 release before the upload. Build 2's first share failed for exactly this
 reason: the app sent `{url, text}` to a server that did not know `text`.
