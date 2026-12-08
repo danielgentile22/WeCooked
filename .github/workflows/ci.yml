@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: server/.node-version
           cache: npm
           cache-dependency-path: server/package-lock.json
       - run: scripts/check.sh --part server
