@@ -36,8 +36,8 @@ TestFlight block in the eighth (2026-09-30).
   `RecipeModel`, `CaptureModel`, `EditorModel`, `ShoppingModel` and
   `TrashModel` are implemented and tested (121 package tests).
 - `WeCookedUITests` is an XCUITest target that drives the app on the
-  simulator against a local seeded server and writes screenshots to
-  `screenshots/`. It is the lever for ticking the Sim column: there is no
+  simulator against a local seeded server and writes screenshots to the
+  gitignored `build/screenshots/`. It is the lever for ticking the Sim column: there is no
   tap tool on this Mac and the Simulator window is not scriptable from the
   shell. Shared helpers live in `PortUITest.swift` (launch, snap, reveal
   for the lazy Form, pickPhotos for the system picker). `Unit3Tests.swift`

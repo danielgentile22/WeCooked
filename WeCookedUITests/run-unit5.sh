@@ -42,7 +42,7 @@ xcodebuild build-for-testing -project "$PROJECT" -scheme "$SCHEME" -destination 
 failed=()
 for test in "${selected[@]}"; do
 	echo "== $test"
-	if prep_for "$test" && TEST_RUNNER_WC_CLAUDE=1 TEST_RUNNER_WC_SCREENSHOT_DIR="${SCREENSHOT_DIR:-$PWD/docs/port/screenshots}" \
+	if prep_for "$test" && TEST_RUNNER_WC_CLAUDE=1 TEST_RUNNER_WC_SCREENSHOT_DIR="${SCREENSHOT_DIR:-$PWD/build/screenshots}" \
 		xcodebuild test-without-building -project "$PROJECT" -scheme "$SCHEME" -destination "$SIM" \
 		-only-testing:"WeCookedUITests/Unit5Tests/$test" | tail -40; then
 		echo "== $test passed"
