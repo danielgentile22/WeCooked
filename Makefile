@@ -5,9 +5,8 @@ SIM_NAME ?= iPhone 17e
 SIM ?= platform=iOS Simulator,name=$(SIM_NAME)
 PROJECT = WeCooked.xcodeproj
 SCHEME = WeCooked
-# Where the UI tests write screenshots; the check points it under build/ so it never
-# touches the committed ones.
-SCREENSHOT_DIR ?= $(CURDIR)/docs/port/screenshots
+# Where the UI tests write screenshots: under the ignored build/, so they stay out of git.
+SCREENSHOT_DIR ?= $(CURDIR)/build/screenshots
 
 .PHONY: check check-fast server-deploy page-probe ios-generate ios-build ios-test ios-ui-test ios-ui-test-unit5 ios-ui-test-unit6 ios-ui-test-unit7 ios-ui-test-unit8 ios-ui-test-unit9 ios-export ios-upload ios-ship-dry-run kit-test server-test
 
@@ -30,7 +29,7 @@ ios-test:
 	$(HOME)/Projects/skills/scripts/ios/check.sh
 
 # Needs the dev server on :5173 with seeded recipes. Screenshots land in
-# docs/port/screenshots: xcodebuild passes TEST_RUNNER_-prefixed variables from
+# build/screenshots: xcodebuild passes TEST_RUNNER_-prefixed variables from
 # its own environment (not build settings) to the runner, prefix stripped.
 # Units 5 to 9 need prep or an appearance switch, so each has its own target below.
 ios-ui-test: ios-generate

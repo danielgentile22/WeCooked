@@ -3,7 +3,7 @@
 # server and per-test prep. Starts a throwaway dev server on :5173 (the port Debug builds
 # and the UI tests use) with its own database, password "wecooked" and no Claude, R2,
 # Brave or push keys, seeds it, then runs every free UI suite on one simulator. Never
-# touches server/local.db or the committed screenshots.
+# touches server/local.db or build/screenshots.
 #
 # Left out, run by hand against a dev database that has the state:
 #   unit 5 spends Claude calls (make ios-ui-test-unit5);

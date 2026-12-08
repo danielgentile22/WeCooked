@@ -21,7 +21,10 @@ class PortUITest: XCTestCase {
 		attachment.lifetime = .keepAlways
 		add(attachment)
 		guard let dir = ProcessInfo.processInfo.environment["WC_SCREENSHOT_DIR"] else { return }
-		XCTAssertNoThrow(try png.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(unit)-\(name).png")))
+		// build/screenshots is gitignored, so a fresh clone has no folder yet.
+		let folder = URL(fileURLWithPath: dir)
+		XCTAssertNoThrow(try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true))
+		XCTAssertNoThrow(try png.write(to: folder.appendingPathComponent("\(unit)-\(name).png")))
 	}
 
 	func el(_ id: String) -> XCUIElement {
