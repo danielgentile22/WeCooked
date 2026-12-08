@@ -140,7 +140,8 @@ final class Unit4Tests: PortUITest {
 		guard let line = tomatoes else { return XCTFail("the tomatoes line") }
 		let before = line.value as? String ?? ""
 		snap("units-before")
-		reveal(el("editor.units"))
+		// The units row heads the ingredients, above the tomatoes line just revealed.
+		reveal(el("editor.units"), down: false)
 		let other = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", before.contains("800 g") ? "US" : "Metric")).firstMatch
 		XCTAssertTrue(other.isEnabled, "the other system is enabled: a counterpart exists")
 		other.tap()

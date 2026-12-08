@@ -1,3 +1,0 @@
-Build 9: a new app icon. The pot is the same, on a brighter orange tile that matches the rest of the family's apps.
-
-What to check: the home screen icon is the new orange one, in light, dark and tinted modes.
