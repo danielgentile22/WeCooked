@@ -1312,12 +1312,14 @@ gitignored **in the first commit**, before any key is ever written to it.
 
 ### 9.4 Deploy
 
-`fly deploy` from the laptop. GitHub repo, work on branches, PRs for
-review.
+`make server-deploy` from the laptop, never a bare `fly deploy`: it refuses a
+dirty working directory, a HEAD that is not `origin/main`, or a failing server
+check. GitHub repo, no pull requests: work lands on main directly, or on a
+short-lived worktree branch that is merged to main and deleted right away.
 
-No GitHub Actions pipeline in v1: it is a deploy token, a workflow file, and a
-slower feedback loop, to automate a command run twice a week. Add it the first
-time something broken ships from an uncommitted working directory.
+GitHub Actions runs `scripts/check.sh` on every push to main, but does not
+deploy: automating a command run twice a week would cost a deploy token and a
+slower feedback loop for little gain.
 
 No staging environment. A second copy of a two-person recipe book is a second
 thing to keep alive for no benefit.
