@@ -5,8 +5,11 @@ SIM_NAME ?= iPhone 17e
 SIM ?= platform=iOS Simulator,name=$(SIM_NAME)
 PROJECT = WeCooked.xcodeproj
 SCHEME = WeCooked
+# Where the UI tests write screenshots; the check points it under build/ so it never
+# touches the committed ones.
+SCREENSHOT_DIR ?= $(CURDIR)/docs/port/screenshots
 
-.PHONY: check check-fast server-deploy page-probe ios-generate ios-build ios-test ios-ui-test ios-ui-test-unit5 ios-ui-test-unit6 ios-ui-test-unit7 ios-ui-test-unit8 ios-ui-test-unit9 ios-archive ios-export ios-upload kit-test server-test
+.PHONY: check check-fast server-deploy page-probe ios-generate ios-build ios-test ios-ui-test ios-ui-test-unit5 ios-ui-test-unit6 ios-ui-test-unit7 ios-ui-test-unit8 ios-ui-test-unit9 ios-export ios-upload ios-ship-dry-run kit-test server-test
 
 # Every check goes through scripts/check.sh; these are shortcuts. PART=server limits it.
 check:
@@ -21,39 +24,39 @@ ios-generate:
 ios-build: ios-generate
 	xcodebuild build -project $(PROJECT) -scheme $(SCHEME) -destination '$(SIM)' | tail -20
 
-# The package tests on the simulator. The UI tests need a seeded server, so
-# they are their own target below.
-ios-test: ios-generate
-	set -o pipefail; xcodebuild test -project $(PROJECT) -scheme $(SCHEME) -destination '$(SIM)' \
-		-skip-testing:WeCookedUITests | tail -20
+# The app and package tests on a simulator, minus the UI tests: the shared check stage
+# (ios.conf pins the simulator). scripts/check.sh --part ios also runs the UI suites.
+ios-test:
+	$(HOME)/Projects/skills/scripts/ios/check.sh
 
 # Needs the dev server on :5173 with seeded recipes. Screenshots land in
 # docs/port/screenshots: xcodebuild passes TEST_RUNNER_-prefixed variables from
 # its own environment (not build settings) to the runner, prefix stripped.
+# Units 5 to 9 need prep or an appearance switch, so each has its own target below.
 ios-ui-test: ios-generate
-	set -o pipefail; TEST_RUNNER_WC_SCREENSHOT_DIR=$(CURDIR)/docs/port/screenshots \
+	set -o pipefail; TEST_RUNNER_WC_SCREENSHOT_DIR=$(SCREENSHOT_DIR) \
 		xcodebuild test -project $(PROJECT) -scheme $(SCHEME) -destination '$(SIM)' \
-		-only-testing:WeCookedUITests | tail -40
+		-only-testing:WeCookedUITests $(foreach n,5 6 7 8 9,-skip-testing:WeCookedUITests/Unit$(n)Tests) | tail -40
 
 # Unit 5's variation tests, each after its forged server state: spends up to 5 Claude calls.
 ios-ui-test-unit5: ios-generate
-	SIM='$(SIM)' WeCookedUITests/run-unit5.sh
+	SIM='$(SIM)' SCREENSHOT_DIR='$(SCREENSHOT_DIR)' WeCookedUITests/run-unit5.sh
 
 # Free by default; WC_CLAUDE=1 make ios-ui-test-unit6 adds the tests that spend Claude calls.
 ios-ui-test-unit6: ios-generate
-	SIM='$(SIM)' WeCookedUITests/run-unit6.sh
+	SIM='$(SIM)' SCREENSHOT_DIR='$(SCREENSHOT_DIR)' WeCookedUITests/run-unit6.sh
 
 # Free; each test runs after unit7-prep.mjs forges its trash state.
 ios-ui-test-unit7: ios-generate
-	SIM='$(SIM)' WeCookedUITests/run-unit7.sh
+	SIM='$(SIM)' SCREENSHOT_DIR='$(SCREENSHOT_DIR)' WeCookedUITests/run-unit7.sh
 
 # Free; each test runs after unit9-prep.mjs seeds a choosing generation.
 ios-ui-test-unit9: ios-generate
-	SIM='$(SIM)' WeCookedUITests/run-unit9.sh
+	SIM='$(SIM)' SCREENSHOT_DIR='$(SCREENSHOT_DIR)' WeCookedUITests/run-unit9.sh
 
 # Free and needs no prep. Runs twice, the simulator switched to light and then
 # to dark, because iOS apps follow the phone and ignore launch arguments for it.
-unit8 = TEST_RUNNER_WC_SCREENSHOT_DIR=$(CURDIR)/docs/port/screenshots \
+unit8 = TEST_RUNNER_WC_SCREENSHOT_DIR=$(SCREENSHOT_DIR) \
 	xcodebuild test -project $(PROJECT) -scheme $(SCHEME) -destination '$(SIM)' $(1) 2>&1 \
 	| grep -E "Test Case|error:|XCTAssert|Executed|\*\* TEST" | tail -60
 
@@ -65,28 +68,19 @@ ios-ui-test-unit8: ios-generate
 	set -o pipefail; TEST_RUNNER_WC_APPEARANCE=dark $(call unit8,-only-testing:WeCookedUITests/Unit8Tests/testRow69Dark); \
 		status=$$?; xcrun simctl ui '$(SIM_NAME)' appearance light; exit $$status
 
-# Release archive signed with the team in Config/Local.xcconfig. ios-upload sends
-# it to App Store Connect (TestFlight); the app record must exist there first.
-ARCHIVE = build/WeCooked.xcarchive
-TEAM = $(shell sed -n 's/^DEVELOPMENT_TEAM *= *//p' Config/Local.xcconfig)
-# App Store Connect API key from server/.env, so provisioning and upload need no Xcode login.
-ASC_KEY_ID = $(shell sed -n 's/^ASC_KEY_ID=//p' server/.env)
-ASC_ISSUER_ID = $(shell sed -n 's/^ASC_ISSUER_ID=//p' server/.env)
-ASC_KEY_PATH = $(shell sed -n 's/^ASC_KEY_PATH=//p' server/.env)
-ASC_AUTH = -allowProvisioningUpdates -authenticationKeyPath $(ASC_KEY_PATH) \
-	-authenticationKeyID $(ASC_KEY_ID) -authenticationKeyIssuerID $(ASC_ISSUER_ID)
-
-ios-archive: ios-generate
-	set -o pipefail; xcodebuild archive -project $(PROJECT) -scheme $(SCHEME) -configuration Release \
-		-destination 'generic/platform=iOS' -archivePath $(ARCHIVE) $(ASC_AUTH) | tail -5
-
-# Export signs manually with the App Store profiles and the tvhome-signing keychain, so no
-# Apple ID in Xcode is needed and no keychain prompt stops it; see scripts/ios-export.sh.
+# TestFlight through the shared ship script (scripts/ios-export.sh wraps it; settings in
+# ios.conf). The build number is the UTC time at archive, never committed. ios-upload
+# refuses a dirty tree, a HEAD that is not origin/main, or a failing scripts/check.sh.
+# NOTES=path/to/file sets the What to Test text; without it, the commit subjects since
+# the previous tag. ios-ship-dry-run verifies credentials and checkout and changes nothing.
 ios-export:
 	scripts/ios-export.sh --no-upload
 
-ios-upload: ios-archive
-	scripts/ios-export.sh
+ios-upload:
+	scripts/ios-export.sh $(if $(NOTES),--notes-file $(NOTES))
+
+ios-ship-dry-run:
+	scripts/ios-export.sh --dry-run
 
 kit-test:
 	cd WeCookedKit && swift test
