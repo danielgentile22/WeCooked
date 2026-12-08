@@ -216,16 +216,26 @@ since the repo is public).
 
 ## TestFlight
 
-`make ios-upload` archives and uploads; `make ios-archive` and
-`make ios-export` are its two halves. Bump `CURRENT_PROJECT_VERSION` in
-`project.yml` before each upload; build 1 shipped on 2026-09-30, build 3 is the phone-side fetch (#43),
+Shipping uses the shared ship script in `~/Projects/skills/scripts/ios/`
+(its `ADOPTION.md` is the reference), configured by `ios.conf` and wrapped
+by `scripts/ios-export.sh`. `make ios-upload` ships: it refuses a dirty
+tree or a HEAD that is not `origin/main`, runs the full `scripts/check.sh`,
+archives, exports, uploads, waits for Apple's processing, sets the en-US
+"What to Test" notes and tags the commit `v<version>+<build>`.
+`NOTES=file` gives the notes; without it they are the commit subjects since
+the previous tag. `make ios-export` stops after the export, and
+`make ios-ship-dry-run` checks the checkout and credentials and changes
+nothing. The build number is the UTC time at archive (`yyyymmddHHMMSS`),
+passed to the archive and never committed, so there is no bump step;
+`CURRENT_PROJECT_VERSION` in `project.yml` stays at 1. Bump the marketing
+version with `~/Projects/skills/scripts/ios/version.sh bump patch`.
+
+Builds 1 to 10 were hand-numbered: build 1 shipped on 2026-09-30, build 3 is the phone-side fetch (#43),
 build 4 is recipe generation (#41) on top of server release v19, build 5 lowers the minimum to iOS 17 for the second tester's phone,
 build 6 is cover images and "Find another photo" (#44) on top of server
 release v23, build 7 (2026-11-01) is both widgets and the push permission
 prompt (#42, ADR-047) on top of server release v26, build 8 shows the
-Cook label on tinted and clear home screens. Test notes are set per build with
-`node scripts/testflight-notes.mjs <build> Config/TestFlightNotes.txt`,
-which waits for Apple's processing and writes the en-US "What to Test".
+Cook label on tinted and clear home screens, build 9 is the new app icon, build 10 is the last hand-numbered one.
 
 Deploy the server (`make server-deploy`) before any app build that
 depends on a contract change, and confirm the machine is on the new
@@ -233,24 +243,23 @@ release before the upload. Build 2's first share failed for exactly this
 reason: the app sent `{url, text}` to a server that did not know `text`.
 
 - The archive authenticates with the App Store Connect API key named in
-  `server/.env` (`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_PATH`; the `.p8`
-  lives in `~/.appstoreconnect/private_keys/`, owner-only). The key has
+  `~/.appstoreconnect/asc.env` (`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_PATH`; the `.p8`
+  lives in `~/.appstoreconnect/private_keys/`, owner-only), shared by every iOS repo. The key has
   the App Manager role. It can read and update everything but cannot
   create an app record (the API forbids it; the record was made on the
   site), cannot use cloud-managed distribution certificates, and cannot
   attach an App Group to an App ID (done once on the developer site for
   `kitchen.wecooked.ios.widget`, 2026-11-01).
-- The export (`scripts/ios-export.sh`, behind `make ios-export` and
-  `make ios-upload`) needs no Apple ID in Xcode. It signs manually with
+- The export needs no Apple ID in Xcode. It signs manually with
   three "We Cooked App Store <bundle id> 2026-11-01" profiles, made through
   the API and named in `Config/ExportOptions.plist`, and the distribution
   certificate in the shared `tvhome-signing` keychain (pinned by SHA-1,
   because an unlisted certificate with the same name sits in the login
-  keychain). `SIGNING_KEYCHAIN_PASSWORD` in `server/.env` unlocks that
-  keychain for the export and the script locks it again; the upload is
+  keychain). `SIGNING_KEYCHAIN_PASSWORD` in `~/.appstoreconnect/signing.env`
+  unlocks that keychain for the export and the script locks it again; the upload is
   `altool` with the API key. A new target or capability means new
-  profiles: create them with `POST /v1/profiles` (type `IOS_APP_STORE`,
-  certificate `UYQGSC4FA2`) and update the names.
+  profiles: make them with the shared `app-store-profile.py` (certificate
+  `UYQGSC4FA2`) and update the names in `Config/ExportOptions.plist`.
 - The export pins `PATH` to the system directories because Apple's
   openrsync spawns `rsync` from `PATH` as its server and the Homebrew
   rsync rejects its options; the symptom is `exportArchive Copy failed`.
