@@ -1,6 +1,7 @@
 name: iOS
 
-# The kit and app parts of scripts/check.sh on the self-hosted Mac Studio runner.
+# The kit and ios parts of scripts/check.sh (full tier, UI suites included) on the
+# self-hosted Mac Studio runner, which sets IOS_SIM so it gets its own simulator.
 # The repo is public, so this never runs on pull_request: a fork's PR must not reach the
 # self-hosted machine. Only pushes to main and manual runs.
 on:
@@ -18,4 +19,4 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - run: scripts/check.sh --part kit
+      - run: scripts/check.sh --part kit --part ios

@@ -7,8 +7,11 @@
 #   scripts/check.sh --part server         # one part; repeat --part for several
 #
 # Parts: server (SvelteKit typecheck, vitest, and in the full tier the production build),
-# and kit (WeCookedKit `swift test`, macOS only).
-# On a machine without Xcode the default is the server part alone.
+# kit (WeCookedKit `swift test`) and ios (the app's tests on a simulator through the shared
+# check stage, ~/Projects/skills/scripts/ios/check.sh, configured in ios.conf; the full
+# tier adds the UI suites against a throwaway seeded server, scripts/ui-check.sh).
+# kit and ios need macOS; on a machine without Xcode the default is the server part alone.
+# The simulator follows the shared stage's IOS_SIM rules (ADOPTION.md there).
 # Ends with one PASS or FAIL line and exits non-zero on failure.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -19,7 +22,7 @@ while [ $# -gt 0 ]; do
 	case "$1" in
 	--fast) tier=fast ;;
 	--full) tier=full ;;
-	--part) shift; parts+=("${1:?--part needs server or kit}") ;;
+	--part) shift; parts+=("${1:?--part needs server, kit or ios}") ;;
 	--part=*) parts+=("${1#--part=}") ;;
 	-h | --help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
 	*) echo "error: unknown argument $1" >&2; exit 2 ;;
@@ -28,7 +31,7 @@ while [ $# -gt 0 ]; do
 done
 if [ ${#parts[@]} -eq 0 ]; then
 	if [ "$(uname)" = Darwin ] && command -v xcodebuild >/dev/null; then
-		parts=(server kit)
+		parts=(server kit ios)
 	else
 		parts=(server)
 	fi
@@ -73,10 +76,43 @@ part_kit() {
 	make kit-test
 }
 
+shared=$HOME/Projects/skills/scripts/ios
+
+# The UDID the shared stage will use, so the UI suites run on the same device. Mirrors the
+# shared check.sh's IOS_SIM rules: a UDID as is; a label, the runner, or a linked worktree
+# get a dedicated copy of the ios.conf pin; the main checkout uses the pin itself.
+resolve_sim() {
+	local label='' uuid='^[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}$'
+	if [ -n "${IOS_SIM:-}" ]; then
+		[[ $IOS_SIM =~ $uuid ]] && { echo "$IOS_SIM"; return; }
+		label=$IOS_SIM
+	elif [ -n "${GITHUB_ACTIONS:-}" ] && [ -n "${RUNNER_NAME:-}" ]; then
+		label=gha-$RUNNER_NAME
+	elif [ "$(git rev-parse --path-format=absolute --git-dir)" != "$(git rev-parse --path-format=absolute --git-common-dir)" ]; then
+		label=$(basename "$(git rev-parse --show-toplevel)")
+	fi
+	label=$(printf '%s' "$label" | tr -c 'A-Za-z0-9._-' '-')
+	"$shared/simulator.py" pick --name "${IOS_SIM_NAME:-$(git config -f ios.conf check.sim-name)}" \
+		--os "${IOS_SIM_OS:-$(git config -f ios.conf check.sim-os)}" --label "$label" | cut -f1
+}
+
+part_ios() {
+	[ -x "$shared/check.sh" ] || { echo "error: $shared/check.sh is missing (clone the skills repo)" >&2; return 1; }
+	local udid
+	udid=$(resolve_sim) && [ -n "$udid" ] || return 1
+	export IOS_SIM=$udid
+	step "ios: shared check stage"
+	if [ "$tier" = fast ]; then "$shared/check.sh" --fast; else "$shared/check.sh"; fi || return 1
+	if [ "$tier" = full ]; then
+		step "ios: UI suites"
+		scripts/ui-check.sh "$udid" || return 1
+	fi
+}
+
 for part in "${parts[@]}"; do
 	case "$part" in
-	server | kit) ;;
-	*) echo "error: unknown part $part (server or kit)" >&2; exit 2 ;;
+	server | kit | ios) ;;
+	*) echo "error: unknown part $part (server, kit or ios)" >&2; exit 2 ;;
 	esac
 	part_started=$SECONDS
 	if (part_$part); then
