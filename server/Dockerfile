@@ -1,3 +1,4 @@
+# Both stages use the Node major in server/.node-version, which CI also reads. Change them together.
 FROM node:22-slim AS build
 # better-sqlite3 compiles from source
 RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ && rm -rf /var/lib/apt/lists/*
