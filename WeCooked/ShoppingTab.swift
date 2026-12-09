@@ -13,6 +13,35 @@ struct ShoppingTab: View {
 	}
 }
 
+/// The share button for the list. Not `ShareLink`: on an iPad that pins its popover to the
+/// middle of the top bar, leaving room for the sheet's header and none of its actions, so this
+/// presents the share sheet itself, and on an iPad points it at the button's corner.
+private struct ShareTextButton: View {
+	let text: String?
+
+	var body: some View {
+		Button("Share…", systemImage: "square.and.arrow.up", action: share)
+			.disabled(text == nil)
+	}
+
+	private func share() {
+		guard let text,
+			let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first,
+			var top = window.rootViewController
+		else { return }
+		while let presented = top.presentedViewController { top = presented }
+		let sheet = UIActivityViewController(activityItems: [text], applicationActivities: nil)
+		// A phone shows it as a sheet from the bottom, as ShareLink did. An iPad shows a popover,
+		// which needs an anchor: the top trailing corner, where the toolbar puts this button.
+		if UIDevice.current.userInterfaceIdiom == .pad, let popover = sheet.popoverPresentationController {
+			popover.sourceView = window
+			popover.sourceRect = CGRect(x: window.bounds.maxX - 40, y: window.safeAreaInsets.top, width: 1, height: 44)
+			popover.permittedArrowDirections = .up
+		}
+		top.present(sheet, animated: true)
+	}
+}
+
 private struct ShoppingScreen: View {
 	@State var model: ShoppingModel
 	@Environment(Router.self) private var router
@@ -40,9 +69,7 @@ private struct ShoppingScreen: View {
 		.navigationTitle("Shopping")
 		.toolbar {
 			ToolbarItem(placement: .topBarTrailing) {
-				let text = model.shareText
-				ShareLink(item: text ?? "")
-					.disabled(text == nil)
+				ShareTextButton(text: model.shareText)
 					.accessibilityIdentifier("shopping-share")
 			}
 		}
