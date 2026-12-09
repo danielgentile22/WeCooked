@@ -13,4 +13,5 @@
 - **Rebuilding the `job` table** must recreate the generated columns (`cover_owner`, `conversion_draft`) and leave them out of `INSERT … SELECT`. Lookups on them filter on the column alone; adding a `kind` term makes the planner pick the wrong index (the plan test in `migrate.test.ts` catches it).
 - **Schema property order is the order Claude writes in.** Put reasoning fields (`damage_reasoning`) before the field they inform.
 - **Benchmarks:** `node --env-file=server/.env server/scripts/model-bench.mjs <model> 3 <cases>` makes real, billed calls. Worktrees have no `server/.env`.
+- **The iOS app is universal:** the iPad runs the phone's layout, all four orientations. `ShareLink` pins its iPad popover to the middle of the top bar, so the shopping list shares through `ShareTextButton` (`WeCooked/ShoppingTab.swift`). The UI tests assume an iPhone (`app.tabBars`).
 - **No Prettier config:** `prettier --write` reformats whole files to the wrong style. Edit by hand.
