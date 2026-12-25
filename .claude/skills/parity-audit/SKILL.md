@@ -5,14 +5,16 @@ description: Audit the iOS and web clients against each other and docs/PARITY.md
 
 # Parity audit
 
-Read-only. The deliverable is a gap table, not a fix. Run it in one background
-subagent with the prompt below; it takes a few minutes. Keep the table in the
-main thread and the file dumps out of it.
+Read-only. The deliverable is a gap table, not a fix. Hand the prompt below to
+one subagent running in the background (Claude Code: the Agent tool with
+`run_in_background`); it takes a few minutes. Keep the table in the main thread
+and the file dumps out of it.
 
 ## Prompt for the subagent
 
 > Read-only in this repo. Produce a gap table: every behaviour the iOS app
-> (`WeCooked/*.swift`, `WeCookedKit/Sources`) has that the web pages
+> (`WeCooked/*.swift`, `WeCookedKit/Sources`, `WeCookedShare/`,
+> `WeCookedWidget/`) has that the web pages
 > (`server/src/routes/**`, `server/src/lib/components`) lack or do differently,
 > and the reverse. For each: iOS source (file and view), server capability used
 > (`lib/server/api/v1.ts` route or module), web equivalent (path) or none, and
@@ -24,7 +26,7 @@ main thread and the file dumps out of it.
 
 ## After the table
 
-- A gap that is platform-bound (share extension, widget, push, wake lock) is
+- A gap that is platform-bound (share extension, widget, push) is
   not a gap. Make sure its PARITY.md row says so.
 - Every other gap becomes a Behaviour issue (`gh issue create`, template
   `behaviour.yml`) or is closed in the same change, with its PARITY.md row.

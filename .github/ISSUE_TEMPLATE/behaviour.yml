@@ -22,7 +22,7 @@ body:
     id: platform_reason
     attributes:
       label: Platform-bound reason
-      description: Required when Platform-bound is ticked. Name the platform feature (share extension, widget, push, wake lock) and the docs/PARITY.md row.
+      description: Required when Platform-bound is ticked. Name the platform feature (share extension, widget, push) and the docs/PARITY.md row.
   - type: textarea
     id: parity_rows
     attributes:
